@@ -63,6 +63,7 @@ jobs:
           cat > $P/app/src/main/AndroidManifest.xml <<'EOF4'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET"/>
               <application
                   android:label="@string/app_name"
                   android:icon="@mipmap/ic_launcher"
@@ -147,6 +148,7 @@ jobs:
                   s.setJavaScriptEnabled(true);
                   s.setDomStorageEnabled(true);
                   s.setAllowFileAccess(true);
+                  s.setAllowUniversalAccessFromFileURLs(true);
                   w.addJavascriptInterface(new Object() {
                       @JavascriptInterface
                       public void save(String name, String text) {
@@ -212,4 +214,3 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk masaha.apk
           gh release create "v${{ github.run_number }}" masaha.apk --title "مساحة v${{ github.run_number }}" --notes "حمّل ملف masaha.apk وثبّته على الموبايل"
-          
