@@ -84,6 +84,7 @@ nav .tb.on svg{color:var(--amb)}
 .nx2.on{background:var(--amb);color:#12263f;border:0;font-weight:800;font-size:18px;line-height:1.7}
 .wl{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .wl:last-child{border:0}
+.px{flex:1;border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:10px;padding:9px 4px;font:inherit;font-size:12.5px}.px.on{background:#d23b3b22;color:#d23b3b;border-color:#d23b3b66;font-weight:700}
 .ld{display:block;width:100%;margin-top:4px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:9px 4px;font:inherit;font-size:15px;text-align:center}
 </style>
 </head>
@@ -102,7 +103,7 @@ nav .tb.on svg{color:var(--amb)}
   <div style="text-align:center"><button class="chip" id="td" style="border:0;color:#fff">العودة إلى اليوم</button></div>
 </header>
 <div class="sum"><div class="h"><b id="sh">0</b>حضور</div><div class="s"><b id="ss">0</b>سهر</div><div class="b"><b id="sb">0</b>بيات</div></div>
-<main><button class="bt" id="nq" style="margin:0 0 14px;background:var(--amb);color:#12263f">من عليه السهر؟ (اليوم وبكرة وبعده)</button><div class="ttl"><h2 id="ht"></h2><span id="cnt"></span><button id="so" class="more" style="width:auto;padding:0 12px;font-size:12px">ترتيب: الأسماء</button></div><div id="list"></div></main>
+<main><button class="bt" id="nq" style="margin:0 0 14px;background:var(--amb);color:#12263f">من عليه السهر والبيات؟ (بالترتيب)</button><div class="ttl"><h2 id="ht"></h2><span id="cnt"></span><button id="so" class="more" style="width:auto;padding:0 12px;font-size:12px">ترتيب: الأسماء</button></div><div id="list"></div></main>
 
 <nav>
   <button class="tb on" data-r="s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M12 12 7 21M12 12v9M12 12l5 9"/></svg>المساحين</button>
@@ -129,7 +130,7 @@ nav .tb.on svg{color:var(--amb)}
 </div></div>
 
 <div class="md" id="m3"><div class="sh"><h3>بيانات الدخول</h3><p style="color:var(--mut);font-size:13px">انسخ الرسالة وابعتها للشخص. كلمة السر لن تظهر مرة أخرى.</p><textarea id="ct" readonly rows="4" style="width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:12px;font:inherit"></textarea><button class="bt" id="cp">نسخ</button><button class="bt o" data-c>تم</button></div></div>
-<div class="md" id="m4"><div class="sh" style="max-height:88vh;overflow:auto"><h3>المقترح للسهر</h3><p style="color:var(--mut);font-size:13px;margin:0">الترتيب حسب الأقدم في آخر سهر. اضغط «تعيين» لتسجيل السهر في اليوم.</p><div id="nqb"></div><button class="bt o" data-c>إغلاق</button></div></div>
+<div class="md" id="m4"><div class="sh" style="max-height:88vh;overflow:auto"><h3>مين عليه الدور؟</h3><div class="seg" id="nqt" style="margin:10px 0"><button data-v="s" class="on">السهر</button><button data-v="b">البيات</button></div><p style="color:var(--mut);font-size:13px;margin:0">الترتيب حسب الأقدم في آخر مرة. الموقوفين مؤقتاً مش بيتقترحوا. اضغط «تعيين» لتسجيل الدور.</p><div id="nqb"></div><button class="bt o" data-c>إغلاق</button></div></div>
 <div id="lg"><div class="lc"><svg viewBox="0 0 64 64" width="84" height="84"><rect width="64" height="64" rx="16" fill="#f2a900"/><g stroke="#12263f" stroke-width="3.5" stroke-linecap="round" fill="none"><circle cx="32" cy="22" r="10"/><path d="M32 8v6M32 30v4M18 22h6M40 22h6"/><path d="M32 36 20 56M32 36v20M32 36 44 56"/></g><circle cx="32" cy="22" r="3.2" fill="#12263f"/></svg><h1>مساحة</h1><p>سجّل الدخول ببياناتك</p><input id="lu" autocapitalize="none" autocomplete="off" placeholder="اسم المستخدم"><input id="lp" type="password" placeholder="كلمة السر"><button class="bt" id="lgo">دخول</button><div class="er" id="le"></div></div></div>
 <div id="wv"><div class="wh"><div><b id="wn"></b><small id="wd"></small></div><button id="wo">خروج</button></div><div class="wb" id="wb"></div></div>
 <script>
@@ -162,17 +163,19 @@ function render(){
     var r=rec(p.id),t={h:0,s:0,b:0};
     ["h","s","b"].forEach(function(f){if(r[f])c[f]++});
     Object.keys(D.r).forEach(function(k){if(k.indexOf(m)===0){var x=D.r[k][p.id];if(x)["h","s","b"].forEach(function(f){if(x[f])t[f]++})}});
-    h+='<div class="p" data-id="'+p.id+'"><div class="ph"><div class="av">'+esc(p.n.charAt(0))+'</div><div class="inf"><div class="nm">'+esc(p.n)+'</div>'+(p.o?'<div class="sub">'+esc(p.o)+'</div>':'')+'</div><button class="more" data-ed="'+p.id+'" aria-label="تعديل">⋮</button></div><div class="g">';
+    h+='<div class="p" data-id="'+p.id+'"><div class="ph"><div class="av">'+esc(p.n.charAt(0))+'</div><div class="inf"><div class="nm">'+esc(p.n)+'</div>'+(p.o?'<div class="sub">'+esc(p.o)+'</div>':'')+'</div><button class="more" data-ed="'+p.id+'" aria-label="تعديل">⋮</button><button class="more" data-del="'+p.id+'" aria-label="حذف" style="margin-inline-start:-4px">🗑</button></div><div class="g">';
     ["h","s","b"].forEach(function(f){
       h+='<div class="c"><button class="t '+f+(r[f]?" on":"")+'" data-f="'+f+'">'+IC[f]+N[f]+'</button>'+'</div>'
     });
-    h+='</div><div class="mo"><span>هذا الشهر:</span><span>حضور <b>'+t.h+'</b></span><span>سهر <b>'+t.s+'</b></span><span>بيات <b>'+t.b+'</b></span></div><div class="mo" style="border:0;margin-top:2px;padding-top:0;gap:8px"><label style="flex:1">آخر سهر <small>'+ago(lastOf(p.id,"s"))+'</small><input class="ld" data-ld="ls" inputmode="numeric" placeholder="مثال 19/11" value="'+dm(lastOf(p.id,"s"))+'"></label><label style="flex:1">آخر بيات <small>'+ago(lastOf(p.id,"b"))+'</small><input class="ld" data-ld="lb" inputmode="numeric" placeholder="مثال 29/11" value="'+dm(lastOf(p.id,"b"))+'"></label></div></div>'
+    h+='</div><div class="mo"><span>هذا الشهر:</span><span>حضور <b>'+t.h+'</b></span><span>سهر <b>'+t.s+'</b></span><span>بيات <b>'+t.b+'</b></span></div><div class="mo" style="border:0;margin-top:2px;padding-top:0;gap:8px"><label style="flex:1">آخر سهر <small>'+ago(lastOf(p.id,"s"))+'</small><input class="ld" data-ld="ls" inputmode="numeric" placeholder="مثال 19/11" value="'+dm(lastOf(p.id,"s"))+'"></label><label style="flex:1">آخر بيات <small>'+ago(lastOf(p.id,"b"))+'</small><input class="ld" data-ld="lb" inputmode="numeric" placeholder="مثال 29/11" value="'+dm(lastOf(p.id,"b"))+'"></label></div><div class="mo" style="border:0;margin-top:2px;padding:0;gap:8px"><button class="px'+(p.xs?" on":"")+'" data-px="xs|'+p.id+'">'+(p.xs?"▶ تشغيل السهر (موقوف)":"⏸ إيقاف السهر مؤقتاً")+'</button><button class="px'+(p.xb?" on":"")+'" data-px="xb|'+p.id+'">'+(p.xb?"▶ تشغيل البيات (موقوف)":"⏸ إيقاف البيات مؤقتاً")+'</button></div></div>'
   });
   $("sh").textContent=c.h;$("ss").textContent=c.s;$("sb").textContent=c.b;
   $("list").innerHTML=h
 }
 $("list").addEventListener("click",function(e){
-  var t=e.target.closest("[data-f]"),x=e.target.closest("[data-ed]");
+  var t=e.target.closest("[data-f]"),x=e.target.closest("[data-ed]"),px=e.target.closest("[data-px]"),dl=e.target.closest("[data-del]");
+  if(px){var a=px.dataset.px.split("|"),q=D.p.filter(function(y){return y.id===a[1]})[0];q[a[0]]=q[a[0]]?"":"1";save();touch(q.id);render();return}
+  if(dl){editId=dl.dataset.del;$("dl").onclick();return}
   if(t){var id=t.closest(".p").dataset.id,f=t.dataset.f,on=!rec(id)[f];set(id,f,on?true:null);render()}
   if(x)openP(x.dataset.ed)
 });
@@ -258,7 +261,7 @@ function tok(){
 }
 function touch(id){if(!SS||SS.u!=="admin")return;if(Q.d.indexOf(id)<0)Q.d.push(id);sq();msg("تغييرات لم تُرسل بعد");clearTimeout(tmr);tmr=setTimeout(sync,1500)}
 function enc(p){var r={};Object.keys(D.r).forEach(function(k){if(D.r[k][p.id])r[k]=D.r[k][p.id]});
-  return{fields:{n:{stringValue:p.n},r:{stringValue:p.r},o:{stringValue:p.o||""},u:{stringValue:p.u||""},v:{integerValue:String(p.v||0)},ls:{stringValue:p.ls||""},lb:{stringValue:p.lb||""},d:{stringValue:JSON.stringify(r)}}}}
+  return{fields:{n:{stringValue:p.n},r:{stringValue:p.r},o:{stringValue:p.o||""},u:{stringValue:p.u||""},v:{integerValue:String(p.v||0)},ls:{stringValue:p.ls||""},lb:{stringValue:p.lb||""},xs:{stringValue:p.xs||""},xb:{stringValue:p.xb||""},d:{stringValue:JSON.stringify(r)}}}}
 function sync(){
   if(!SS||SS.u!=="admin"||busy||!navigator.onLine)return;
   if(!Q.d.length&&!Q.x.length){msg("حضور وسهر وبيات الفريق");return}
@@ -276,7 +279,7 @@ window.addEventListener("online",sync);
 function pull(){return tok().then(function(t){return api(FS+"?pageSize=300",null,t)}).then(function(j){
   (j.documents||[]).forEach(function(doc){
     var id=doc.name.split("/").pop(),f=doc.fields||{};if(Q.d.indexOf(id)>=0||!f.n)return;
-    var p={id:id,n:f.n.stringValue,r:f.r.stringValue,o:f.o?f.o.stringValue:"",u:f.u?f.u.stringValue:"",v:f.v?+f.v.integerValue:0,ls:f.ls?f.ls.stringValue:"",lb:f.lb?f.lb.stringValue:""};
+    var p={id:id,n:f.n.stringValue,r:f.r.stringValue,o:f.o?f.o.stringValue:"",u:f.u?f.u.stringValue:"",v:f.v?+f.v.integerValue:0,ls:f.ls?f.ls.stringValue:"",lb:f.lb?f.lb.stringValue:"",xs:f.xs?f.xs.stringValue:"",xb:f.xb?f.xb.stringValue:""};
     var i=D.p.map(function(x){return x.id}).indexOf(id);if(i<0)D.p.push(p);else D.p[i]=p;
     Object.keys(D.r).forEach(function(k){delete D.r[k][id]});
     var rr=jp(f.d?f.d.stringValue:"{}")||{};Object.keys(rr).forEach(function(k){D.r[k]=D.r[k]||{};D.r[k][id]=rr[k]})});
@@ -355,30 +358,36 @@ function effLast(id,f,before){
   var b=null;Object.keys(D.r).forEach(function(k){var x=D.r[k][id];if(k<before&&x&&x[f]&&(!b||k>b))b=k});
   var p=D.p.filter(function(x){return x.id===id})[0]||{},bl=p[f==="s"?"ls":"lb"];
   if(bl&&bl<before&&(!b||bl>b))b=bl;return b}
+var NQF="s";
 function nqRender(){
-  var h="",T=iso(new Date()),LB=["اليوم","بكرة","بعد بكرة"];
+  var h="",T=iso(new Date()),LB=["اليوم","بكرة","بعد بكرة"],f=NQF,px=f==="s"?"xs":"xb";
   [["s","المساحين"],["a","المساعدين"]].forEach(function(R){
     var ps=D.p.filter(function(p){return p.r===R[0]}),used={};
     h+='<h4 style="margin:16px 0 8px">'+R[1]+'</h4>';
     if(!ps.length){h+='<div class="sub">لا يوجد أشخاص</div>';return}
+    var act=ps.filter(function(p){return !p[px]});
     [0,1,2].forEach(function(i){
       var d=parse(T);d.setDate(d.getDate()+i);var k=iso(d);
-      var asg=ps.filter(function(p){return D.r[k]&&D.r[k][p.id]&&D.r[k][p.id].s});
+      var asg=ps.filter(function(p){return D.r[k]&&D.r[k][p.id]&&D.r[k][p.id][f]});
       asg.forEach(function(p){used[p.id]=1});
-      var c=ps.filter(function(p){return !used[p.id]}).sort(function(a,b){var x=effLast(a.id,"s",k)||"0",y=effLast(b.id,"s",k)||"0";return x<y?-1:x>y?1:0})[0];
+      var c=act.filter(function(p){return !used[p.id]}).sort(function(a,b){var x=effLast(a.id,f,k)||"0",y=effLast(b.id,f,k)||"0";return x<y?-1:x>y?1:0})[0];
       h+='<div class="nx2" style="padding:12px"><b>'+LB[i]+'</b> <span class="sub">'+fd(k)+'</span>';
       if(asg.length)h+='<div class="sub" style="margin-top:6px">محدد: '+asg.map(function(p){return esc(p.n)}).join("، ")+'</div>';
-      if(c){used[c.id]=1;h+='<div class="wl"><span>المقترح: <b>'+esc(c.n)+'</b><br><span class="sub">آخر سهر: '+ltx(effLast(c.id,"s",k))+'</span></span><button class="more" style="width:auto;padding:0 14px;color:var(--ink)" data-as="'+c.id+'|'+k+'">تعيين</button></div>'}
+      if(c){used[c.id]=1;h+='<div class="wl"><span>المقترح: <b>'+esc(c.n)+'</b><br><span class="sub">آخر '+(f==="s"?"سهر":"بيات")+': '+ltx(effLast(c.id,f,k))+'</span></span><button class="more" style="width:auto;padding:0 14px;color:var(--ink)" data-as="'+c.id+'|'+k+'">تعيين</button></div>'}
+      else h+='<div class="sub" style="margin-top:6px">لا يوجد مرشح (الكل موقوف أو محدد)</div>';
       h+='</div>'
-    })
+    });
+    var q=ps.slice().sort(function(a,b){if(!!a[px]!==!!b[px])return a[px]?1:-1;var x=effLast(a.id,f,"9999-99-99")||"0",y=effLast(b.id,f,"9999-99-99")||"0";return x<y?-1:x>y?1:0});
+    h+='<div class="nx2" style="padding:12px"><b>الدور بالترتيب ('+(f==="s"?"سهر":"بيات")+')</b>'+q.map(function(p,i){return'<div class="wl"><span>'+(i+1)+'. '+esc(p.n)+(p[px]?' <span class="sub">⏸ موقوف</span>':'')+'</span><span class="sub">'+ltx(effLast(p.id,f,"9999-99-99"))+'</span></div>'}).join("")+'</div>'
   });
   $("nqb").innerHTML=h
 }
+document.querySelectorAll("#nqt button").forEach(function(b){b.onclick=function(){NQF=b.dataset.v;document.querySelectorAll("#nqt button").forEach(function(x){x.classList.toggle("on",x===b)});nqRender()}});
 $("nq").onclick=function(){nqRender();$("m4").classList.add("on")};
 $("nqb").addEventListener("click",function(e){
   var b=e.target.closest("[data-as]");if(!b)return;
   var a=b.dataset.as.split("|"),id=a[0],k=a[1];
-  D.r[k]=D.r[k]||{};D.r[k][id]=D.r[k][id]||{};D.r[k][id].s=true;save();touch(id);nqRender();render()
+  D.r[k]=D.r[k]||{};D.r[k][id]=D.r[k][id]||{};D.r[k][id][NQF]=true;save();touch(id);nqRender();render()
 });
 /* ===== إشعار السهر/البيات للشخص ===== */
 function ntf(t){try{if("Notification"in window&&Notification.permission==="granted"){var o={body:t,tag:"masaha-duty"};if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){new Notification("مساحة",o)}else new Notification("مساحة",o)}}catch(e){}try{if(navigator.vibrate)navigator.vibrate([300,150,300])}catch(e){}}
