@@ -261,10 +261,11 @@ function tok(){
 }
 function touch(id){if(!SS||SS.u!=="admin")return;if(Q.d.indexOf(id)<0)Q.d.push(id);QV[id]=(QV[id]||0)+1;sq();msg("تغييرات لم تُرسل بعد");clearTimeout(tmr);tmr=setTimeout(sync,1500)}
 function enc(p){var r={};Object.keys(D.r).forEach(function(k){if(D.r[k][p.id])r[k]=D.r[k][p.id]});
-  return{fields:{n:{stringValue:p.n},r:{stringValue:p.r},o:{stringValue:p.o||""},u:{stringValue:p.u||""},v:{integerValue:String(p.v||0)},ls:{stringValue:p.ls||""},lb:{stringValue:p.lb||""},ix:{integerValue:String(p.ix==null?9999:p.ix)},xs:{stringValue:p.xs||""},xb:{stringValue:p.xb||""},d:{stringValue:JSON.stringify(r)}}}}
+  return{fields:{n:{stringValue:p.n},r:{stringValue:p.r},o:{stringValue:p.o||""},u:{stringValue:p.u||""},v:{integerValue:String(p.v||0)},ls:{stringValue:p.ls||""},lb:{stringValue:p.lb||""},ix:{integerValue:String(p.ix==null?9999:p.ix)},xs:{stringValue:p.xs||""},xb:{stringValue:p.xb||""},d:{stringValue:JSON.stringify(r)},q:{stringValue:JSON.stringify(buildQ(p.r))}}}}
 function pend(){return Q.d.length||Q.x.length}
 function sync(){
   if(!SS||SS.u!=="admin"||busy||!navigator.onLine)return Promise.resolve();
+  qsync();
   if(!pend()){msg("حضور وسهر وبيات الفريق");return Promise.resolve()}
   busy=1;msg("جارٍ المزامنة...");
   return tok().then(function(t){
@@ -316,11 +317,13 @@ function wr(C){
   var h;
   if(nx){var x=d[nx];h='<div class="nx2 on">عليك '+(x.s?"سهرة":"")+(x.s&&x.b?" و":"")+(x.b?"بيات":"")+" يوم "+fd(nx)+'</div>'}
   else h='<div class="nx2">لا توجد سهرة أو بيات قادمة</div>';
+  h+=qToday(C);
   h+='<div class="sum" style="margin:0 0 12px"><div class="h"><b>'+t.h+'</b>حضور الشهر</div><div class="s"><b>'+t.s+'</b>سهر الشهر</div><div class="b"><b>'+t.b+'</b>بيات الشهر</div></div>';
   if(up.length>1)h+='<div class="nx2"><b>القادم</b>'+up.slice(0,6).map(line).join("")+'</div>';
   h+='<div class="nx2">آخر سهر: <b>'+ltx(lastIn(d,"s",C.ls))+'</b><br>آخر بيات: <b>'+ltx(lastIn(d,"b",C.lb))+'</b></div>';
   var past=ks.filter(function(k){return k<=T}).reverse().slice(0,40);
   h+='<div class="nx2"><b>سجلك الأخير</b>'+(past.length?past.map(line).join(""):'<div class="wl">لا توجد سجلات بعد</div>')+'</div>';
+  h+=qList(C);
   if(C.at)h+='<div class="sub" style="text-align:center">آخر تحديث: '+new Date(C.at).toLocaleString("ar-EG")+'</div>';
   $("wn").textContent=C.n;$("wd").textContent=fd(T);$("wb").innerHTML=h;duty(C)
 }
@@ -328,7 +331,7 @@ function wmode(){
   $("wv").style.display="block";$("lg").style.display="none";
   var CK="masaha_w_"+SS.uid,C=jp(localStorage.getItem(CK));if(C)wr(C);
   tok().then(function(t){return api(FS+"/"+SS.uid,null,t)}).then(function(doc){
-    var f=doc.fields||{};C={n:f.n.stringValue,d:jp(f.d?f.d.stringValue:"{}")||{},ls:f.ls?f.ls.stringValue:"",lb:f.lb?f.lb.stringValue:"",at:Date.now()};
+    var f=doc.fields||{};C={n:f.n.stringValue,d:jp(f.d?f.d.stringValue:"{}")||{},ls:f.ls?f.ls.stringValue:"",lb:f.lb?f.lb.stringValue:"",q:jp(f.q?f.q.stringValue:""),at:Date.now()};
     try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}wr(C)
   }).catch(function(){if(!C)$("wb").innerHTML='<div class="empty">تعذر تحميل بياناتك. تأكد من الإنترنت أو اطلب من المشرف التأكد من تجهيز حسابك.</div>'})
 }
@@ -408,6 +411,7 @@ function duty(C){
   var T=iso(new Date()),d2=new Date();d2.setDate(d2.getDate()+1);var T2=iso(d2),m=[];
   [[T,"اليوم"],[T2,"بكرة"]].forEach(function(a){var x=C.d[a[0]];if(!x||!(x.s||x.b))return;
     m.push("عليك "+(x.s?"سهرة":"")+(x.s&&x.b?" و":"")+(x.b?"بيات":"")+" "+a[1]+" ("+fd(a[0])+")")});
+  if(C.q)[["s","السهر"],["b","البيات"]].forEach(function(F){var o=C.q[F[0]],td=o&&(o.days||[]).filter(function(x){return x.k===T})[0];if(td&&!td.a&&td.i.indexOf(SS.uid)>=0)m.push("متوقع يكون عليك "+F[1]+" اليوم")});
   if(!m.length||$("al"))return;
   var key="masaha_al_"+SS.uid+"_"+T+"_"+m.join("|").length,seen=false;try{seen=localStorage.getItem(key)}catch(e){}
   if(seen)return;
@@ -485,6 +489,49 @@ function importBackup(){
       return api(MS+"/__import1220",{fields:{done:{stringValue:"1"}}},t,"PATCH").then(function(){try{localStorage.setItem(IK,"1")}catch(e){}})
     })
   }).catch(function(){})
+}
+
+/* ===== الدور المتوقع + الترتيب (بيتحسب عند المشرف ويتبعت لكل شخص) ===== */
+function buildQ(role){
+  var ps=D.p.filter(function(p){return p.r===role}).sort(byOrd),T=iso(new Date()),out={};
+  ["s","b"].forEach(function(f){
+    var px=f==="s"?"xs":"xb",act=ps.filter(function(p){return !p[px]}),used={},days=[];
+    function cmp(k){return function(a,b){var x=effLast(a.id,f,k)||"0",y=effLast(b.id,f,k)||"0";return x<y?-1:x>y?1:0}}
+    [0,1,2].forEach(function(i){
+      var d=parse(T);d.setDate(d.getDate()+i);var k=iso(d);
+      var asg=ps.filter(function(p){return D.r[k]&&D.r[k][p.id]&&D.r[k][p.id][f]});
+      asg.forEach(function(p){used[p.id]=1});
+      var c=act.filter(function(p){return !used[p.id]}).sort(cmp(k))[0],e=asg.slice();
+      if(c){used[c.id]=1;if(!asg.length)e=[c]}
+      days.push({k:k,a:asg.length>0?1:0,e:e.map(function(p){return p.n}),i:e.map(function(p){return p.id})})});
+    var q=ps.slice().sort(function(a,b){if(!!a[px]!==!!b[px])return a[px]?1:-1;return cmp("9999-99-99")(a,b)});
+    out[f]={days:days,o:q.map(function(p){return[p.n,effLast(p.id,f,"9999-99-99")||"",p[px]?1:0,p.id]})}
+  });
+  return out
+}
+function qsync(){
+  if(!SS||SS.u!=="admin")return;
+  var sig=JSON.stringify([buildQ("s"),buildQ("a")]),o="";
+  try{o=localStorage.getItem("masaha_qsig")}catch(e){}
+  if(o===sig)return;
+  try{localStorage.setItem("masaha_qsig",sig)}catch(e){}
+  D.p.forEach(function(p){if(Q.d.indexOf(p.id)<0)Q.d.push(p.id);QV[p.id]=(QV[p.id]||0)+1});sq()
+}
+function qToday(C){
+  var q=C.q;if(!q)return"";var T=iso(new Date()),h="";
+  [["s","السهر"],["b","البيات"]].forEach(function(F){
+    var o=q[F[0]],td=o&&(o.days||[]).filter(function(x){return x.k===T})[0];if(!td)return;
+    var mine=td.i.indexOf(SS.uid)>=0;
+    h+='<div class="nx2'+(mine?' on':'')+'">'+(mine?'متوقع يكون عليك '+F[1]+' النهارده'+(td.a?' (محدد)':''):'المتوقع عليه '+F[1]+' النهارده: <b>'+(td.e.map(esc).join("، ")||"—")+'</b>')+'</div>'});
+  return h
+}
+function qList(C){
+  var q=C.q;if(!q)return"";var h="";
+  [["s","السهر"],["b","البيات"]].forEach(function(F){
+    var o=q[F[0]];if(!o)return;
+    h+='<div class="nx2"><b>دور '+F[1]+' بالترتيب</b><div class="sub" style="margin:2px 0 6px">من الأقدم آخر مرة للأحدث</div>'+o.o.map(function(x,i){var me=x[3]===SS.uid;
+      return'<div class="wl" style="'+(me?'background:#f5a62333;border-radius:8px;padding:6px 8px;font-weight:800':'')+'"><span>'+(i+1)+'. '+esc(x[0])+(x[2]?' ⏸':'')+(me?' (أنت)':'')+'</span><span class="sub">'+(x[1]?dm(x[1]):'—')+'</span></div>'}).join("")+'</div>'});
+  return h
 }
 
 function fixOrder(){
