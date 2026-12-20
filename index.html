@@ -172,7 +172,7 @@ function render(){
 }
 $("list").addEventListener("click",function(e){
   var t=e.target.closest("[data-f]"),x=e.target.closest("[data-ed]");
-  if(t){var id=t.closest(".p").dataset.id,f=t.dataset.f,on=!rec(id)[f];set(id,f,on?true:null);if(f!=="h")set(id,f+"t",on&&cur<=iso(new Date())?nowT():null);render()}
+  if(t){var id=t.closest(".p").dataset.id,f=t.dataset.f,on=!rec(id)[f];set(id,f,on?true:null);if(f!=="h")set(id,f+"t",on?(f==="s"?"20:00":"07:30"):null);render()}
   if(x)openP(x.dataset.ed)
 });
 $("list").addEventListener("change",function(e){var i=e.target.dataset.tf;if(i)set(e.target.closest(".p").dataset.id,i+"t",e.target.value)});
@@ -289,7 +289,7 @@ function wr(C){
   ks.forEach(function(k){if(k.indexOf(m)===0)["h","s","b"].forEach(function(f){if(d[k][f])t[f]++})});
   function line(k){var x=d[k],a=[];["h","s","b"].forEach(function(f){if(x[f])a.push(N[f]+(x[f+"t"]?" "+x[f+"t"]:""))});return'<div class="wl"><span>'+fd(k)+'</span><span>'+(a.join(" · ")||"—")+'</span></div>'}
   var h;
-  if(nx){var x=d[nx];h='<div class="nx2 on">عليك '+(x.s?"سهرة":"")+(x.s&&x.b?" و":"")+(x.b?"بيات":"")+" يوم "+fd(nx)+((x.s&&x.st)?" الساعة "+x.st:(x.b&&x.bt)?" الساعة "+x.bt:"")+'</div>'}
+  if(nx){var x=d[nx];h='<div class="nx2 on">عليك '+(x.s?"سهرة":"")+(x.s&&x.b?" و":"")+(x.b?"بيات":"")+" يوم "+fd(nx)+((x.s&&x.st)?" لحد الساعة "+x.st:(x.b&&x.bt)?" لحد الساعة "+x.bt:"")+'</div>'}
   else h='<div class="nx2">لا توجد سهرة أو بيات قادمة</div>';
   h+='<div class="sum" style="margin:0 0 12px"><div class="h"><b>'+t.h+'</b>حضور الشهر</div><div class="s"><b>'+t.s+'</b>سهر الشهر</div><div class="b"><b>'+t.b+'</b>بيات الشهر</div></div>';
   if(up.length>1)h+='<div class="nx2"><b>القادم</b>'+up.slice(0,6).map(line).join("")+'</div>';
@@ -297,7 +297,7 @@ function wr(C){
   var past=ks.filter(function(k){return k<=T}).reverse().slice(0,40);
   h+='<div class="nx2"><b>سجلك الأخير</b>'+(past.length?past.map(line).join(""):'<div class="wl">لا توجد سجلات بعد</div>')+'</div>';
   if(C.at)h+='<div class="sub" style="text-align:center">آخر تحديث: '+new Date(C.at).toLocaleString("ar-EG")+'</div>';
-  $("wn").textContent=C.n;$("wd").textContent=fd(T);$("wb").innerHTML=h
+  $("wn").textContent=C.n;$("wd").textContent=fd(T);$("wb").innerHTML=h;duty(C)
 }
 function wmode(){
   $("wv").style.display="block";$("lg").style.display="none";
@@ -310,7 +310,7 @@ function wmode(){
 function boot(){
   $("lg").style.display=SS?"none":"block";
   if(!SS)return;
-  if(SS.u==="admin"){$("wv").style.display="none";render();if(!D.p.length&&navigator.onLine)pull().catch(function(){});sync()}
+  if(SS.u==="admin"){seedData();$("wv").style.display="none";render();if(!D.p.length&&navigator.onLine)pull().catch(function(){});sync()}
   else wmode()
 }
 var SM="";
@@ -367,8 +367,69 @@ $("nq").onclick=function(){nqRender();$("m4").classList.add("on")};
 $("nqb").addEventListener("click",function(e){
   var b=e.target.closest("[data-as]");if(!b)return;
   var a=b.dataset.as.split("|"),id=a[0],k=a[1];
-  D.r[k]=D.r[k]||{};D.r[k][id]=D.r[k][id]||{};D.r[k][id].s=true;save();touch(id);nqRender();render()
+  D.r[k]=D.r[k]||{};D.r[k][id]=D.r[k][id]||{};D.r[k][id].s=true;D.r[k][id].st="20:00";save();touch(id);nqRender();render()
 });
+/* ===== إشعار السهر/البيات للشخص ===== */
+function ntf(t){try{if("Notification"in window&&Notification.permission==="granted"){var o={body:t,tag:"masaha-duty"};if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){new Notification("مساحة",o)}else new Notification("مساحة",o)}}catch(e){}try{if(navigator.vibrate)navigator.vibrate([300,150,300])}catch(e){}}
+function duty(C){
+  var T=iso(new Date()),d2=new Date();d2.setDate(d2.getDate()+1);var T2=iso(d2),m=[];
+  [[T,"اليوم"],[T2,"بكرة"]].forEach(function(a){var x=C.d[a[0]];if(!x||!(x.s||x.b))return;
+    m.push("عليك "+(x.s?"سهرة":"")+(x.s&&x.b?" و":"")+(x.b?"بيات":"")+" "+a[1]+" ("+fd(a[0])+")"+(x.s&&x.st?" لحد الساعة "+x.st:x.b&&x.bt?" لحد الساعة "+x.bt:""))});
+  if(!m.length||$("al"))return;
+  var key="masaha_al_"+SS.uid+"_"+T+"_"+m.join("|").length,seen=false;try{seen=localStorage.getItem(key)}catch(e){}
+  if(seen)return;
+  var el=document.createElement("div");el.id="al";el.style.cssText="position:fixed;inset:0;z-index:99;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px";
+  el.innerHTML='<div style="background:var(--card);color:var(--ink);border-radius:22px;padding:24px;max-width:380px;width:100%;text-align:center"><div style="font-size:46px">🔔</div><h2 style="margin:6px 0 12px">تنبيه</h2><div style="font-size:18px;line-height:1.9;font-weight:800">'+m.map(esc).join("<br>")+'</div><button class="bt" id="alok">تمام، فهمت</button></div>';
+  document.body.appendChild(el);
+  $("alok").onclick=function(){try{localStorage.setItem(key,"1")}catch(e){}el.remove();
+    if("Notification"in window&&Notification.permission==="default")Notification.requestPermission()};
+  ntf(m.join("\n"))
+}
+/* ===== أسماء وتواريخ آخر سهر وبيات من الشيت (مرة واحدة) ===== */
+var SEEDK="masaha_seed_20261220";
+var SEED=[
+["s","ابانوب سامى ماضى كامل","",""],
+["s","سليمان ملاك سليمان عبدالنور","",""],
+["s","رومانى ملاك سليمان عبد النور","2026-12-19",""],
+["s","احمد جمعه سيد على","2026-12-18",""],
+["s","جرجس موريس كريوس","2026-12-19","2026-12-17"],
+["s","جرجس ناصر جميل سويحه","","2026-12-17"],
+["s","ايمن ابراهيم محمد نصار","",""],
+["s","مينا ميلاد شكرالله كيرلس","",""],
+["s","مصطفى احمد خلف علي","2026-12-19","2026-12-16"],
+["s","ديفيد مدحت ملاك وهبه","","2026-12-10"],
+["s","كيرلس بيتر عزت بشاره","2026-12-14",""],
+["s","احمد سمير محمد شلبي","2026-12-09",""],
+["s","انطون جورجي اسحاق عبد الله","2026-12-15","2026-12-17"],
+["s","فادي صبحي عبده فلتس","2026-12-18",""],
+["a","محمد عبد الله محمد عبد الله","",""],
+["a","ابانوب نزهي عزت مسعود","",""],
+["a","محمد خميس سعد زكريا","",""],
+["a","محمد ربيع عبد الفتاح فاضل","",""],
+["a","محمود نصر محسوب فراج","",""],
+["a","معاذ محمد حسن عباس","",""],
+["a","السيد ابراهيم السيد ابراهيم","",""],
+["a","عبد الرحمن ايمن احمد سليم","",""],
+["a","كيرلس الديب نظيم بشاره","",""],
+["a","ياسر احمد الباز احمد","",""]
+];
+function nz(s){return String(s).replace(/[\u064B-\u0652\s]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")}
+function seedData(){
+  try{if(localStorage.getItem(SEEDK))return}catch(e){}
+  SEED.forEach(function(x,i){
+    var p=D.p.filter(function(q){return nz(q.n)===nz(x[1])})[0],isNew=!p;
+    if(!p){p={id:"L"+i+"_"+Math.random().toString(36).slice(2,7),n:x[1],r:x[0],o:"",u:"",ls:"",lb:""};D.p.push(p)}
+    [["s",x[2],"ls","st","20:00"],["b",x[3],"lb","bt","07:30"]].forEach(function(a){
+      if(!a[1])return;
+      D.r[a[1]]=D.r[a[1]]||{};var o=D.r[a[1]][p.id]=D.r[a[1]][p.id]||{};
+      o[a[0]]=true;if(!o[a[3]])o[a[3]]=a[4];
+      if(!p[a[2]]||p[a[2]]<a[1])p[a[2]]=a[1]});
+    if(!isNew&&(x[2]||x[3])){if(Q.d.indexOf(p.id)<0)Q.d.push(p.id)}
+  });
+  save();sq();
+  try{localStorage.setItem(SEEDK,"1")}catch(e){}
+}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 boot();
 </script>
 </body>
