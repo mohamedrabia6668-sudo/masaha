@@ -101,7 +101,7 @@ nav .tb.on svg{color:var(--amb)}
   <div style="text-align:center"><button class="chip" id="td" style="border:0;color:#fff">العودة إلى اليوم</button></div>
 </header>
 <div class="sum"><div class="h"><b id="sh">0</b>حضور</div><div class="s"><b id="ss">0</b>سهر</div><div class="b"><b id="sb">0</b>بيات</div></div>
-<main><div class="ttl"><h2 id="ht"></h2><span id="cnt"></span></div><div id="list"></div></main>
+<main><div class="ttl"><h2 id="ht"></h2><span id="cnt"></span><button id="so" class="more" style="width:auto;padding:0 12px;font-size:12px">ترتيب: الأسماء</button></div><div id="list"></div></main>
 
 <nav>
   <button class="tb on" data-r="s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M12 12 7 21M12 12v9M12 12l5 9"/></svg>المساحين</button>
@@ -114,7 +114,7 @@ nav .tb.on svg{color:var(--amb)}
   <label>الاسم</label><input type="text" id="fn" placeholder="اكتب الاسم بالكامل">
   <label>القسم</label><div class="seg" id="fr"><button data-v="s" class="on">مساح</button><button data-v="a">مساعد</button></div>
   <label>ملاحظة (اختياري)</label><input type="text" id="fo" placeholder="رقم الهاتف أو أي ملاحظة">
-  <div id="cr"><label>اسم المستخدم (حروف إنجليزية وأرقام)</label><input type="text" id="fu" autocapitalize="none" autocomplete="off" placeholder="مثال: ahmed1"><label>كلمة السر (6 أحرف على الأقل)</label><input type="text" id="fp" autocomplete="off"></div><button class="bt" id="sv">حفظ</button>
+  <div id="cr"><label>اسم المستخدم (حروف إنجليزية وأرقام)</label><input type="text" id="fu" autocapitalize="none" autocomplete="off" placeholder="مثال: ahmed1"><label>كلمة السر (6 أحرف على الأقل)</label><input type="text" id="fp" autocomplete="off"></div><button class="bt o" id="rs" style="display:none">تحديث بيانات الدخول</button><button class="bt" id="sv">حفظ</button>
   <button class="bt r" id="dl" style="display:none">حذف هذا الشخص</button>
   <button class="bt o" data-c>إلغاء</button>
 </div></div>
@@ -153,6 +153,7 @@ function render(){
   document.querySelectorAll("nav .tb").forEach(function(b){b.classList.toggle("on",b.dataset.r===role)});
   $("ht").textContent=role==="s"?"المساحين":"المساعدين";
   var ps=D.p.filter(function(p){return p.r===role}),c={h:0,s:0,b:0};
+  if(SM)ps.sort(function(a,b){var x=lastOf(a.id,SM)||"0",y=lastOf(b.id,SM)||"0";return x<y?-1:x>y?1:0});
   $("cnt").textContent=ps.length+(role==="s"?" مساح":" مساعد");
   if(!ps.length)h='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 5v6M20 8h-6"/></svg><br>لا يوجد أشخاص هنا بعد.<br>اضغط على الزر الأصفر <b>+</b> لإضافة أول اسم.</div>';
   ps.forEach(function(p){
@@ -163,7 +164,7 @@ function render(){
     ["h","s","b"].forEach(function(f){
       h+='<div class="c"><button class="t '+f+(r[f]?" on":"")+'" data-f="'+f+'">'+IC[f]+N[f]+'</button><input type="time" data-tf="'+f+'" value="'+(r[f+"t"]||"")+'"'+(r[f]?"":" disabled")+'></div>'
     });
-    h+='</div><div class="mo"><span>هذا الشهر:</span><span>حضور <b>'+t.h+'</b></span><span>سهر <b>'+t.s+'</b></span><span>بيات <b>'+t.b+'</b></span></div></div>'
+    h+='</div><div class="mo"><span>هذا الشهر:</span><span>حضور <b>'+t.h+'</b></span><span>سهر <b>'+t.s+'</b></span><span>بيات <b>'+t.b+'</b></span></div><div class="mo" style="border:0;margin-top:2px;padding-top:0"><span>آخر سهر: <b>'+lastTxt(p.id,"s")+'</b></span><span>آخر بيات: <b>'+lastTxt(p.id,"b")+'</b></span></div></div>'
   });
   $("sh").textContent=c.h;$("ss").textContent=c.s;$("sb").textContent=c.b;
   $("list").innerHTML=h
@@ -187,7 +188,7 @@ function openP(id){
   editId=id||null;var p=id?D.p.filter(function(x){return x.id===id})[0]:null;
   $("mt").textContent=p?"تعديل البيانات":"إضافة شخص";
   $("fn").value=p?p.n:"";$("fo").value=p?p.o:"";setFr(p?p.r:role);
-  $("dl").style.display=p?"block":"none";$("cr").style.display=p?"none":"block";if(!p){$("fu").value="";$("fp").value=Math.random().toString(36).slice(2,8)+Math.floor(10+Math.random()*89)}$("m1").classList.add("on");
+  $("dl").style.display=p?"block":"none";$("cr").style.display="block";$("rs").style.display=p?"block":"none";$("fp").placeholder=p?"اكتب كلمة سر جديدة":"";if(p){$("fu").value=p.u||"";$("fp").value=""}if(!p){$("fu").value="";$("fp").value=Math.random().toString(36).slice(2,8)+Math.floor(10+Math.random()*89)}$("m1").classList.add("on");
   if(!p)setTimeout(function(){$("fn").focus()},60)
 }
 $("add").onclick=function(){openP(null)};
@@ -229,12 +230,14 @@ function sq(){try{localStorage.setItem(QK,JSON.stringify(Q))}catch(e){}}
 function ssv(){try{localStorage.setItem(SK,JSON.stringify(SS))}catch(e){}}
 function msg(t){$("ss2").textContent=t}
 var FS="https://firestore.googleapis.com/v1/projects/"+FB.proj+"/databases/(default)/documents/w";
+var MS=FS.replace(/\/w$/,"/m");
 function api(url,body,t,method){
   var h={"Content-Type":"application/json"};if(t)h.Authorization="Bearer "+t;
   return fetch(url,{method:method||(body?"POST":"GET"),headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){
     return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);return j})})
 }
-function auth(p,u,pw){return api("https://identitytoolkit.googleapis.com/v1/accounts:"+p+"?key="+FB.key,{email:u.toLowerCase()+DM,password:pw,returnSecureToken:true})}
+function mail(u,v){return u.toLowerCase()+(v?".v"+v:"")+DM}
+function auth(p,u,pw,v){return api("https://identitytoolkit.googleapis.com/v1/accounts:"+p+"?key="+FB.key,{email:mail(u,v),password:pw,returnSecureToken:true})}
 function setS(j,u){SS={u:u,uid:j.localId,t:j.idToken,rt:j.refreshToken,e:Date.now()+(+j.expiresIn-60)*1000};ssv()}
 function tok(){
   if(Date.now()<SS.e)return Promise.resolve(SS.t);
@@ -243,7 +246,7 @@ function tok(){
 }
 function touch(id){if(!SS||SS.u!=="admin")return;if(Q.d.indexOf(id)<0)Q.d.push(id);sq();msg("تغييرات لم تُرسل بعد");clearTimeout(tmr);tmr=setTimeout(sync,1500)}
 function enc(p){var r={};Object.keys(D.r).forEach(function(k){if(D.r[k][p.id])r[k]=D.r[k][p.id]});
-  return{fields:{n:{stringValue:p.n},r:{stringValue:p.r},o:{stringValue:p.o||""},u:{stringValue:p.u||""},d:{stringValue:JSON.stringify(r)}}}}
+  return{fields:{n:{stringValue:p.n},r:{stringValue:p.r},o:{stringValue:p.o||""},u:{stringValue:p.u||""},v:{integerValue:String(p.v||0)},d:{stringValue:JSON.stringify(r)}}}}
 function sync(){
   if(!SS||SS.u!=="admin"||busy||!navigator.onLine)return;
   if(!Q.d.length&&!Q.x.length){msg("حضور وسهر وبيات الفريق");return}
@@ -261,7 +264,7 @@ window.addEventListener("online",sync);
 function pull(){return tok().then(function(t){return api(FS+"?pageSize=300",null,t)}).then(function(j){
   (j.documents||[]).forEach(function(doc){
     var id=doc.name.split("/").pop(),f=doc.fields||{};if(Q.d.indexOf(id)>=0||!f.n)return;
-    var p={id:id,n:f.n.stringValue,r:f.r.stringValue,o:f.o?f.o.stringValue:"",u:f.u?f.u.stringValue:""};
+    var p={id:id,n:f.n.stringValue,r:f.r.stringValue,o:f.o?f.o.stringValue:"",u:f.u?f.u.stringValue:"",v:f.v?+f.v.integerValue:0};
     var i=D.p.map(function(x){return x.id}).indexOf(id);if(i<0)D.p.push(p);else D.p[i]=p;
     Object.keys(D.r).forEach(function(k){delete D.r[k][id]});
     var rr=jp(f.d?f.d.stringValue:"{}")||{};Object.keys(rr).forEach(function(k){D.r[k]=D.r[k]||{};D.r[k][id]=rr[k]})});
@@ -275,7 +278,7 @@ $("lgo").onclick=function(){
   var u=$("lu").value.trim(),p=$("lp").value;
   if(!u||!p){$("le").textContent="اكتب اسم المستخدم وكلمة السر";return}
   $("le").textContent="جارٍ الدخول...";
-  auth("signInWithPassword",u,p).then(function(j){setS(j,u.toLowerCase());boot()}).catch(function(e){
+  api(MS+"/"+encodeURIComponent(u.toLowerCase())).then(function(d){return d.fields&&d.fields.v?+d.fields.v.integerValue:0},function(){return 0}).then(function(v){return auth("signInWithPassword",u,p,v)}).then(function(j){setS(j,u.toLowerCase());boot()}).catch(function(e){
     $("le").textContent=/INVALID|NOT_FOUND|CREDENTIALS|DISABLED/.test(e.message)?"اسم المستخدم أو كلمة السر غير صحيحة":"تعذر الاتصال. تأكد من الإنترنت"})
 };
 function fd(k){return parse(k).toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})}
@@ -289,6 +292,7 @@ function wr(C){
   else h='<div class="nx2">لا توجد سهرة أو بيات قادمة</div>';
   h+='<div class="sum" style="margin:0 0 12px"><div class="h"><b>'+t.h+'</b>حضور الشهر</div><div class="s"><b>'+t.s+'</b>سهر الشهر</div><div class="b"><b>'+t.b+'</b>بيات الشهر</div></div>';
   if(up.length>1)h+='<div class="nx2"><b>القادم</b>'+up.slice(0,6).map(line).join("")+'</div>';
+  h+='<div class="nx2">آخر سهر: <b>'+ltx(lastIn(d,"s"))+'</b><br>آخر بيات: <b>'+ltx(lastIn(d,"b"))+'</b></div>';
   var past=ks.filter(function(k){return k<=T}).reverse().slice(0,40);
   h+='<div class="nx2"><b>سجلك الأخير</b>'+(past.length?past.map(line).join(""):'<div class="wl">لا توجد سجلات بعد</div>')+'</div>';
   if(C.at)h+='<div class="sub" style="text-align:center">آخر تحديث: '+new Date(C.at).toLocaleString("ar-EG")+'</div>';
@@ -308,6 +312,33 @@ function boot(){
   if(SS.u==="admin"){$("wv").style.display="none";render();if(!D.p.length&&navigator.onLine)pull().catch(function(){});sync()}
   else wmode()
 }
+var SM="";
+function lastIn(r,f){var T=iso(new Date()),b=null;Object.keys(r).forEach(function(k){if(k<=T&&r[k][f]&&(!b||k>b))b=k});return b}
+function lastOf(id,f){var r={};Object.keys(D.r).forEach(function(k){if(D.r[k][id])r[k]=D.r[k][id]});return lastIn(r,f)}
+function ltx(k){if(!k)return"—";var n=Math.round((parse(iso(new Date()))-parse(k))/864e5);return parse(k).toLocaleDateString("ar-EG",{day:"numeric",month:"short"})+(n?" (منذ "+n+" يوم)":" (اليوم)")}
+function lastTxt(id,f){return ltx(lastOf(id,f))}
+$("so").onclick=function(){SM=SM===""?"s":SM==="s"?"b":"";$("so").textContent="ترتيب: "+(SM==="s"?"الأقدم سهراً":SM==="b"?"الأقدم بياتاً":"الأسماء");render()};
+function resetLogin(id,nu,np){
+  var p=D.p.filter(function(x){return x.id===id})[0],v=nu===p.u?(p.v||0)+1:0,oid=id,nid;
+  return auth("signUp",nu,np,v).then(function(j){
+    nid=j.localId;p.id=nid;p.u=nu;p.v=v;
+    Object.keys(D.r).forEach(function(k){if(D.r[k][oid]){D.r[k][nid]=D.r[k][oid];delete D.r[k][oid]}});
+    Q.d=Q.d.filter(function(x){return x!==oid});Q.d.push(nid);if(Q.x.indexOf(oid)<0)Q.x.push(oid);sq();save();
+    return tok()
+  }).then(function(t){
+    return api(MS+"/"+encodeURIComponent(nu),{fields:{v:{integerValue:String(v)}}},t,"PATCH").then(function(){
+      return api(FS+"/"+oid,null,t,"DELETE").then(function(){Q.x=Q.x.filter(function(x){return x!==oid});sq()},function(){})})
+  })
+}
+$("rs").onclick=function(){
+  var nu=$("fu").value.trim().toLowerCase(),np=$("fp").value,p=D.p.filter(function(x){return x.id===editId})[0];
+  if(!/^[a-z0-9._-]{3,}$/.test(nu)){alert("اسم المستخدم بحروف إنجليزية وأرقام فقط (3 على الأقل)");return}
+  if(np.length<6){alert("اكتب كلمة سر جديدة (6 أحرف على الأقل)");return}
+  if(!navigator.onLine){alert("محتاج إنترنت لتغيير بيانات الدخول");return}
+  if(!confirm("تغيير بيانات دخول "+p.n+"؟"))return;
+  $("rs").disabled=true;
+  resetLogin(editId,nu,np).then(function(){closeAll();render();sync();$("ct").value="تطبيق مساحة\nاسم المستخدم: "+nu+"\nكلمة السر: "+np;$("m3").classList.add("on")}).catch(function(e){alert(/EXISTS/.test(e.message)?"اسم المستخدم مستخدم بالفعل":"تعذر التغيير. تأكد من الإنترنت وقواعد Firebase")}).then(function(){$("rs").disabled=false})
+};
 boot();
 </script>
 </body>
