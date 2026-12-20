@@ -72,7 +72,7 @@ nav .tb.on svg{color:var(--amb)}
 .sh{background:var(--card);width:100%;max-width:720px;margin:auto;border-radius:24px 24px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .sh h3{margin:0 0 6px;font-size:19px}
 .sh label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}
-.sh input[type=text],.sh input[type=file],.sh input[type=date]{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:13px;font:inherit}
+.sh input[type=text],.sh input[type=file],.sh input[type=date],.sh input[type=password]{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:13px;font:inherit}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:12px}
 .seg button{border:0;background:none;color:var(--mut);padding:11px;border-radius:9px;font-weight:700;font-size:15px}
 .seg button.on{background:var(--navy);color:#fff}
@@ -655,14 +655,21 @@ function setPr(p,v){
 }
 function myPh(C){var l="";try{l=localStorage.getItem("masaha_ph_"+SS.uid)||""}catch(e){}return okPh(l)?l:(C&&okPh(C.ph)?C.ph:"")}
 function wav(C){var ph=myPh(C);return ph?'<img src="'+ph+'" style="width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:8px">':""}
+var LMU=0;
+function applyU(id,f){
+  var p=D.p.filter(function(x){return x.id===id})[0];if(!p)return 0;var c=0;
+  if(f.u&&f.u.stringValue&&/^[a-z0-9._-]{3,}$/.test(f.u.stringValue)&&f.u.stringValue!==p.u){p.u=f.u.stringValue;p.v=0;c=1}
+  if(f.ph&&okPh(f.ph.stringValue)&&f.ph.stringValue!==p.ph){p.ph=f.ph.stringValue;c=1}
+  if(c)touch(id);return c
+}
 function pullU(){
-  return tok().then(function(t){return api(UC+"?pageSize=300",null,t)}).then(function(j){
-    var ch=0;(j.documents||[]).forEach(function(doc){
-      var id=doc.name.split("/").pop(),f=doc.fields||{},p=D.p.filter(function(x){return x.id===id})[0];if(!p)return;var c=0;
-      if(f.u&&f.u.stringValue&&/^[a-z0-9._-]{3,}$/.test(f.u.stringValue)&&f.u.stringValue!==p.u){p.u=f.u.stringValue;p.v=0;c=1}
-      if(f.ph&&okPh(f.ph.stringValue)&&f.ph.stringValue!==p.ph){p.ph=f.ph.stringValue;c=1}
-      if(c){touch(id);ch=1}});
-    if(ch){save();render()}}).catch(function(){})
+  return tok().then(function(t){
+    var ch=0;
+    return api(UC+"?pageSize=300",null,t).then(function(j){(j.documents||[]).forEach(function(doc){ch+=applyU(doc.name.split("/").pop(),doc.fields||{})})},function(){}).then(function(){
+      if(Date.now()-LMU<300000)return;LMU=Date.now();
+      return Promise.all(D.p.map(function(p){return api(MS+"/u_"+p.id,null,t).then(function(d){ch+=applyU(p.id,d.fields||{})},function(){})}))
+    }).then(function(){if(ch){save();render()}})
+  }).catch(function(){})
 }
 var PHN=null;
 function resizePh(file,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=160,c=document.createElement("canvas"),m=Math.min(im.width,im.height);c.width=c.height=s;c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,s,s);cb(c.toDataURL("image/jpeg",.7))};im.src=r.result};r.readAsDataURL(file)}
@@ -692,7 +699,7 @@ $("mws").onclick=function(){
     return tok().then(function(t){
       var ph=myPh(WC),f={u:{stringValue:uname},at:{integerValue:String(Date.now())}};if(ph)f.ph={stringValue:ph};
       var p1=chU?api(MS+"/"+encodeURIComponent(nu),{fields:{v:{integerValue:"0"}}},t,"PATCH").catch(function(){}):Promise.resolve();
-      return p1.then(function(){return api(UC+"/"+SS.uid,{fields:f},t,"PATCH")}).then(function(){return"ok"},function(){return"nosync"})})
+      return p1.then(function(){return api(UC+"/"+SS.uid,{fields:f},t,"PATCH")}).then(function(){return"ok"},function(){return api(MS+"/u_"+SS.uid,{fields:f},t,"PATCH").then(function(){return"ok"},function(){return"nosync"})})})
   }).then(function(r){
     $("mws").disabled=false;PHN=null;if(WC)wr(WC);
     if(r==="ok"){er.style.color="#0f8a6a";er.textContent="تم الحفظ ✓ وهيوصل للمشرف";$("mwc").value="";$("mwn").value="";setTimeout(closeAll,1200)}
