@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مساحة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مساحة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#12263f">
 <style>
 :root{--bg:#edf1f5;--card:#fff;--ink:#12263f;--mut:#6b7c90;--line:#dde4ec;--navy:#12263f;--amb:#f2a900;--h:#0f8b6d;--s:#e08a00;--b:#4a45d6;--soft:#f5f8fb}
 @media(prefers-color-scheme:dark){:root{--bg:#0b141f;--card:#14202e;--ink:#e9eff5;--mut:#8fa1b4;--line:#25354a;--navy:#0a1118;--h:#2dc79f;--s:#f0b13a;--b:#8f8bff;--soft:#0f1a27}}
@@ -261,7 +268,7 @@ function tok(){
 }
 function touch(id){if(!SS||SS.u!=="admin")return;if(Q.d.indexOf(id)<0)Q.d.push(id);QV[id]=(QV[id]||0)+1;sq();msg("تغييرات لم تُرسل بعد");clearTimeout(tmr);tmr=setTimeout(sync,1500)}
 function enc(p){var r={};Object.keys(D.r).forEach(function(k){if(D.r[k][p.id])r[k]=D.r[k][p.id]});
-  return{fields:{n:{stringValue:p.n},r:{stringValue:p.r},o:{stringValue:p.o||""},u:{stringValue:p.u||""},v:{integerValue:String(p.v||0)},ls:{stringValue:p.ls||""},lb:{stringValue:p.lb||""},ix:{integerValue:String(p.ix==null?9999:p.ix)},xs:{stringValue:p.xs||""},xb:{stringValue:p.xb||""},d:{stringValue:JSON.stringify(r)},q:{stringValue:JSON.stringify(buildQ(p.r))}}}}
+  return{fields:{n:{stringValue:p.n},r:{stringValue:p.r},o:{stringValue:p.o||""},u:{stringValue:p.u||""},v:{integerValue:String(p.v||0)},ls:{stringValue:p.ls||""},lb:{stringValue:p.lb||""},ix:{integerValue:String(p.ix==null?9999:p.ix)},xs:{stringValue:p.xs||""},xb:{stringValue:p.xb||""},d:{stringValue:JSON.stringify(r)},q:{stringValue:JSON.stringify(myQ(p))}}}}
 function pend(){return Q.d.length||Q.x.length}
 function sync(){
   if(!SS||SS.u!=="admin"||busy||!navigator.onLine)return Promise.resolve();
@@ -323,7 +330,6 @@ function wr(C){
   h+='<div class="nx2">آخر سهر: <b>'+ltx(lastIn(d,"s",C.ls))+'</b><br>آخر بيات: <b>'+ltx(lastIn(d,"b",C.lb))+'</b></div>';
   var past=ks.filter(function(k){return k<=T}).reverse().slice(0,40);
   h+='<div class="nx2"><b>سجلك الأخير</b>'+(past.length?past.map(line).join(""):'<div class="wl">لا توجد سجلات بعد</div>')+'</div>';
-  h+=qList(C);
   if(C.at)h+='<div class="sub" style="text-align:center">آخر تحديث: '+new Date(C.at).toLocaleString("ar-EG")+'</div>';
   $("wn").textContent=C.n;$("wd").textContent=fd(T);$("wb").innerHTML=h;duty(C)
 }
@@ -511,7 +517,7 @@ function buildQ(role){
 }
 function qsync(){
   if(!SS||SS.u!=="admin")return;
-  var sig=JSON.stringify([buildQ("s"),buildQ("a")]),o="";
+  var sig=JSON.stringify([buildQ("s"),buildQ("a"),"priv1"]),o="";
   try{o=localStorage.getItem("masaha_qsig")}catch(e){}
   if(o===sig)return;
   try{localStorage.setItem("masaha_qsig",sig)}catch(e){}
@@ -521,7 +527,7 @@ function qToday(C){
   var q=C.q;if(!q)return"";var T=iso(new Date()),h="";
   [["s","السهر"],["b","البيات"]].forEach(function(F){
     var o=q[F[0]],td=o&&(o.days||[]).filter(function(x){return x.k===T})[0];if(!td)return;
-    var mine=td.i.indexOf(SS.uid)>=0;
+    var mine=td.i.indexOf(SS.uid)>=0;if(!mine)return;
     h+='<div class="nx2'+(mine?' on':'')+'">'+(mine?'متوقع يكون عليك '+F[1]+' النهارده'+(td.a?' (محدد)':''):'المتوقع عليه '+F[1]+' النهارده: <b>'+(td.e.map(esc).join("، ")||"—")+'</b>')+'</div>'});
   return h
 }
@@ -542,6 +548,12 @@ function fixOrder(){
     p.ix=i>=0?i:n+(+ord(p)%1e6);touch(p.id)});
   save();try{localStorage.setItem(K,"1")}catch(e){}
 }
+function myQ(p){
+  var q=buildQ(p.r),out={};
+  ["s","b"].forEach(function(f){out[f]={days:q[f].days.map(function(d){return{k:d.k,a:d.a,i:d.i.indexOf(p.id)>=0?[p.id]:[],e:[]}}),o:[]}});
+  return out
+}
+if("serviceWorker"in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){});
 boot();
 </script>
 </body>
