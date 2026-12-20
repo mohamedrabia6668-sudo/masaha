@@ -93,6 +93,7 @@ nav .tb.on svg{color:var(--amb)}
 .wl:last-child{border:0}
 .px{flex:1;border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:10px;padding:9px 4px;font:inherit;font-size:12.5px}.px.on{background:#d23b3b22;color:#d23b3b;border-color:#d23b3b66;font-weight:700}
 .ld{display:block;width:100%;margin-top:4px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:9px 4px;font:inherit;font-size:15px;text-align:center}
+.tb2{border-collapse:collapse;font-size:12px;min-width:100%}.tb2 th,.tb2 td{border:1px solid var(--line);padding:5px 5px;text-align:center;white-space:nowrap;background:var(--card)}.tb2 .fr{background:#8883}.tb2 .nm2{position:sticky;inset-inline-start:0;text-align:right;font-weight:700;z-index:1}
 </style>
 </head>
 <body>
@@ -110,7 +111,7 @@ nav .tb.on svg{color:var(--amb)}
   <div style="text-align:center"><button class="chip" id="td" style="border:0;color:#fff">العودة إلى اليوم</button></div>
 </header>
 <div class="sum"><div class="h"><b id="sh">0</b>حضور</div><div class="s"><b id="ss">0</b>سهر</div><div class="b"><b id="sb">0</b>بيات</div></div>
-<main><button class="bt" id="nq" style="margin:0 0 14px;background:var(--amb);color:#12263f">من عليه السهر والبيات؟ (بالترتيب)</button><div class="ttl"><h2 id="ht"></h2><span id="cnt"></span><button id="so" class="more" style="width:auto;padding:0 12px;font-size:12px">ترتيب: الأسماء</button></div><div id="list"></div></main>
+<main><div style="display:flex;gap:8px;margin:0 0 14px"><button class="bt" id="nq" style="margin:0;flex:1;background:var(--amb);color:#12263f">من عليه الدور؟</button><button class="bt" id="ps" style="margin:0;flex:1">شيت المدة</button></div><div class="ttl"><h2 id="ht"></h2><span id="cnt"></span><button id="so" class="more" style="width:auto;padding:0 12px;font-size:12px">ترتيب: الأسماء</button></div><div id="list"></div></main>
 
 <nav>
   <button class="tb on" data-r="s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M12 12 7 21M12 12v9M12 12l5 9"/></svg>المساحين</button>
@@ -138,6 +139,7 @@ nav .tb.on svg{color:var(--amb)}
 
 <div class="md" id="m3"><div class="sh"><h3>بيانات الدخول</h3><p style="color:var(--mut);font-size:13px">انسخ الرسالة وابعتها للشخص. كلمة السر لن تظهر مرة أخرى.</p><textarea id="ct" readonly rows="4" style="width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:12px;font:inherit"></textarea><button class="bt" id="cp">نسخ</button><button class="bt o" data-c>تم</button></div></div>
 <div class="md" id="m4"><div class="sh" style="max-height:88vh;overflow:auto"><h3>مين عليه الدور؟</h3><div class="seg" id="nqt" style="margin:10px 0"><button data-v="s" class="on">السهر</button><button data-v="b">البيات</button></div><p style="color:var(--mut);font-size:13px;margin:0">الترتيب حسب الأقدم في آخر مرة. الموقوفين مؤقتاً مش بيتقترحوا. اضغط «تعيين» لتسجيل الدور.</p><div id="nqb"></div><button class="bt o" data-c>إغلاق</button></div></div>
+<div id="pg" style="display:none;position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto"><div class="wh" style="position:sticky;top:0;z-index:3"><div><b>شيت المدة</b><small id="pgd"></small></div><button id="pgx">إغلاق</button></div><div style="padding:10px;display:flex;gap:8px"><button class="bt o" id="pgp" style="margin:0">المدة السابقة</button><button class="bt o" id="pgn" style="margin:0">المدة التالية</button><button class="bt" id="pgc" style="margin:0">Excel</button></div><div id="pgb" style="padding:0 10px 40px"></div></div>
 <div id="lg"><div class="lc"><svg viewBox="0 0 64 64" width="84" height="84"><rect width="64" height="64" rx="16" fill="#f2a900"/><g stroke="#12263f" stroke-width="3.5" stroke-linecap="round" fill="none"><circle cx="32" cy="22" r="10"/><path d="M32 8v6M32 30v4M18 22h6M40 22h6"/><path d="M32 36 20 56M32 36v20M32 36 44 56"/></g><circle cx="32" cy="22" r="3.2" fill="#12263f"/></svg><h1>مساحة</h1><p>سجّل الدخول ببياناتك</p><input id="lu" autocapitalize="none" autocomplete="off" placeholder="اسم المستخدم"><input id="lp" type="password" placeholder="كلمة السر"><button class="bt" id="lgo">دخول</button><div class="er" id="le"></div></div></div>
 <div id="wv"><div class="wh"><div><b id="wn"></b><small id="wd"></small></div><button id="wo">خروج</button></div><div class="wb" id="wb"></div></div>
 <script>
@@ -316,7 +318,7 @@ $("lgo").onclick=function(){
     $("le").textContent=/INVALID|NOT_FOUND|CREDENTIALS|DISABLED/.test(e.message)?"اسم المستخدم أو كلمة السر غير صحيحة":"تعذر الاتصال. تأكد من الإنترنت"})
 };
 function fd(k){return parse(k).toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})}
-function wr(C){
+function wr(C){WC=C;
   var T=iso(new Date()),d=C.d,ks=Object.keys(d).sort(),m=T.slice(0,7),t={h:0,s:0,b:0};
   var up=ks.filter(function(k){return k>=T&&(d[k].s||d[k].b)}),nx=up[0];
   ks.forEach(function(k){if(k.indexOf(m)===0)["h","s","b"].forEach(function(f){if(d[k][f])t[f]++})});
@@ -325,11 +327,9 @@ function wr(C){
   if(nx){var x=d[nx];h='<div class="nx2 on">عليك '+(x.s?"سهرة":"")+(x.s&&x.b?" و":"")+(x.b?"بيات":"")+" يوم "+fd(nx)+'</div>'}
   else h='<div class="nx2">لا توجد سهرة أو بيات قادمة</div>';
   h+=qToday(C);
-  h+='<div class="sum" style="margin:0 0 12px"><div class="h"><b>'+t.h+'</b>حضور الشهر</div><div class="s"><b>'+t.s+'</b>سهر الشهر</div><div class="b"><b>'+t.b+'</b>بيات الشهر</div></div>';
   if(up.length>1)h+='<div class="nx2"><b>القادم</b>'+up.slice(0,6).map(line).join("")+'</div>';
   h+='<div class="nx2">آخر سهر: <b>'+ltx(lastIn(d,"s",C.ls))+'</b><br>آخر بيات: <b>'+ltx(lastIn(d,"b",C.lb))+'</b></div>';
-  var past=ks.filter(function(k){return k<=T}).reverse().slice(0,40);
-  h+='<div class="nx2"><b>سجلك الأخير</b>'+(past.length?past.map(line).join(""):'<div class="wl">لا توجد سجلات بعد</div>')+'</div>';
+  h+=wsheet(C);
   if(C.at)h+='<div class="sub" style="text-align:center">آخر تحديث: '+new Date(C.at).toLocaleString("ar-EG")+'</div>';
   $("wn").textContent=C.n;$("wd").textContent=fd(T);$("wb").innerHTML=h;duty(C)
 }
@@ -517,18 +517,19 @@ function buildQ(role){
 }
 function qsync(){
   if(!SS||SS.u!=="admin")return;
-  var sig=JSON.stringify([buildQ("s"),buildQ("a"),"priv1"]),o="";
+  var sig=JSON.stringify([buildQ("s"),buildQ("a"),expDates("s"),expDates("a"),"priv2"]),o="";
   try{o=localStorage.getItem("masaha_qsig")}catch(e){}
   if(o===sig)return;
   try{localStorage.setItem("masaha_qsig",sig)}catch(e){}
   D.p.forEach(function(p){if(Q.d.indexOf(p.id)<0)Q.d.push(p.id);QV[p.id]=(QV[p.id]||0)+1});sq()
 }
+function rel(k){var n=Math.round((parse(k)-parse(iso(new Date())))/864e5);return n===0?"النهارده":n===1?"بكرة":n===2?"بعد بكرة":fd(k)}
 function qToday(C){
   var q=C.q;if(!q)return"";var T=iso(new Date()),h="";
   [["s","السهر"],["b","البيات"]].forEach(function(F){
-    var o=q[F[0]],td=o&&(o.days||[]).filter(function(x){return x.k===T})[0];if(!td)return;
-    var mine=td.i.indexOf(SS.uid)>=0;if(!mine)return;
-    h+='<div class="nx2'+(mine?' on':'')+'">'+(mine?'متوقع يكون عليك '+F[1]+' النهارده'+(td.a?' (محدد)':''):'المتوقع عليه '+F[1]+' النهارده: <b>'+(td.e.map(esc).join("، ")||"—")+'</b>')+'</div>'});
+    var o=q[F[0]],td=o&&(o.days||[]).filter(function(z){return z.k===T})[0],x=q.x&&q.x[F[0]];
+    if(td&&td.i.indexOf(SS.uid)>=0){h+='<div class="nx2 on">متوقع يكون عليك '+F[1]+' النهارده'+(td.a?' (محدد)':'')+'</div>';return}
+    if(x&&x>=T)h+='<div class="nx2">دورك المتوقع في '+F[1]+': <b>'+rel(x)+'</b>'+(rel(x)===fd(x)?'':' <span class="sub">('+fd(x)+')</span>')+'</div>'});
   return h
 }
 function qList(C){
@@ -548,11 +549,77 @@ function fixOrder(){
     p.ix=i>=0?i:n+(+ord(p)%1e6);touch(p.id)});
   save();try{localStorage.setItem(K,"1")}catch(e){}
 }
-function myQ(p){
-  var q=buildQ(p.r),out={};
-  ["s","b"].forEach(function(f){out[f]={days:q[f].days.map(function(d){return{k:d.k,a:d.a,i:d.i.indexOf(p.id)>=0?[p.id]:[],e:[]}}),o:[]}});
-  return out
+var EXC={};
+function expC(role){var n=Date.now();if(!EXC[role]||n-EXC[role].t>5000)EXC[role]={t:n,v:expDates(role)};return EXC[role].v}
+function expDates(role){
+  var ps=D.p.filter(function(p){return p.r===role}).sort(byOrd),T=iso(new Date()),res={};
+  ps.forEach(function(p){res[p.id]={}});
+  ["s","b"].forEach(function(f){
+    var px=f==="s"?"xs":"xb",act=ps.filter(function(p){return !p[px]}),used={};
+    function cmp(k){return function(a,b){var x=effLast(a.id,f,k)||"0",y=effLast(b.id,f,k)||"0";return x<y?-1:x>y?1:0}}
+    for(var i=0;i<90;i++){
+      var d=parse(T);d.setDate(d.getDate()+i);var k=iso(d);
+      var asg=ps.filter(function(p){return D.r[k]&&D.r[k][p.id]&&D.r[k][p.id][f]});
+      asg.forEach(function(p){used[p.id]=1;if(!res[p.id][f])res[p.id][f]=k});
+      if(asg.length)continue;
+      var c=act.filter(function(p){return !used[p.id]}).sort(cmp(k))[0];
+      if(c){used[c.id]=1;res[c.id][f]=k}
+    }
+  });
+  return res
 }
+function myQ(p){
+  var q=buildQ(p.r),out={},x=expC(p.r)[p.id]||{};
+  ["s","b"].forEach(function(f){out[f]={days:q[f].days.map(function(d){return{k:d.k,a:d.a,i:d.i.indexOf(p.id)>=0?[p.id]:[],e:[]}}),o:[]}});
+  out.x=x;return out
+}
+/* ===== المدة: من 6 لـ 20، ومن 21 لـ 5 الشهر اللي بعده ===== */
+function perOf(k){var d=parse(k),y=d.getFullYear(),m=d.getMonth(),n=d.getDate(),a,b;
+  if(n>=6&&n<=20){a=new Date(y,m,6);b=new Date(y,m,20)}else if(n>=21){a=new Date(y,m,21);b=new Date(y,m+1,5)}else{a=new Date(y,m-1,21);b=new Date(y,m,5)}
+  return{a:iso(a),b:iso(b)}}
+function perDays(P){var r=[],d=parse(P.a),e=parse(P.b);while(d<=e){r.push(iso(d));d.setDate(d.getDate()+1)}return r}
+function perShift(P,n){var d=parse(n>0?P.b:P.a);d.setDate(d.getDate()+(n>0?1:-1));return perOf(iso(d))}
+var WP=null,WC=null,PG=null;
+function wsheet(C){
+  var T=iso(new Date()),P=WP||(WP=perOf(T)),t={h:0,s:0,b:0},rows="";
+  perDays(P).forEach(function(k){
+    var x=C.d[k]||{},a=[];
+    if(x.h){a.push("✓ حضور");t.h++}
+    if(x.s){a.push("سهر"+(x.st?" "+x.st:""));t.s++}
+    if(x.b){a.push("بيات"+(x.bt?" "+x.bt:""));t.b++}
+    rows+='<div class="wl" style="'+(k===T?'font-weight:800;':'')+(k>T?'opacity:.55':'')+'"><span>'+fd(k)+'</span><span>'+(a.join(" · ")||"—")+'</span></div>'});
+  return'<div class="nx2"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><button class="more" data-pp="-1" style="width:auto;padding:0 10px">السابقة</button><b style="text-align:center">شيت المدة<br><small class="sub">'+dm(P.a)+' إلى '+dm(P.b)+'</small></b><button class="more" data-pp="1" style="width:auto;padding:0 10px">التالية</button></div><div class="sum" style="margin:12px 0"><div class="h"><b>'+t.h+'</b>حضور</div><div class="s"><b>'+t.s+'</b>سهر</div><div class="b"><b>'+t.b+'</b>بيات</div></div>'+rows+'</div>'}
+$("wb").addEventListener("click",function(e){var b=e.target.closest("[data-pp]");if(!b||!WC)return;WP=perShift(WP||perOf(iso(new Date())),+b.dataset.pp);wr(WC)});
+function pgRender(){
+  var P=PG||(PG=perOf(iso(new Date()))),days=perDays(P),h="";
+  $("pgd").textContent=dm(P.a)+" إلى "+dm(P.b)+" ("+days.length+" يوم)";
+  [["s","المساحين"],["a","المساعدين"]].forEach(function(R){
+    var ps=D.p.filter(function(p){return p.r===R[0]}).sort(byOrd);
+    h+='<h3 style="margin:14px 2px 8px">'+R[1]+'</h3>';
+    if(!ps.length){h+='<div class="sub">لا يوجد</div>';return}
+    h+='<div style="overflow-x:auto"><table class="tb2"><tr><th>#</th><th class="nm2">الاسم</th>'+days.map(function(k){var d=parse(k);return'<th'+(d.getDay()===5?' class="fr"':'')+'>'+d.getDate()+'<br><small>'+d.toLocaleDateString("ar-EG",{weekday:"short"})+'</small></th>'}).join("")+'<th>حضور</th><th>سهر</th><th>بيات</th></tr>';
+    ps.forEach(function(p,i){
+      var t={h:0,s:0,b:0};
+      var cells=days.map(function(k){var x=(D.r[k]||{})[p.id]||{},c="";
+        if(x.h){c+='<span style="color:var(--h)">✓</span>';t.h++}
+        if(x.s){c+='<b style="color:var(--s)">س</b>';t.s++}
+        if(x.b){c+='<b style="color:var(--b)">ب</b>';t.b++}
+        return'<td'+(parse(k).getDay()===5?' class="fr"':'')+'>'+c+'</td>'}).join("");
+      h+='<tr><td>'+(i+1)+'</td><td class="nm2">'+esc(p.n)+'</td>'+cells+'<td><b>'+t.h+'</b></td><td><b>'+t.s+'</b></td><td><b>'+t.b+'</b></td></tr>'});
+    h+='</table></div>'});
+  $("pgb").innerHTML=h
+}
+$("ps").onclick=function(){PG=null;pgRender();$("pg").style.display="block"};
+$("pgx").onclick=function(){$("pg").style.display="none"};
+$("pgp").onclick=function(){PG=perShift(PG,-1);pgRender()};
+$("pgn").onclick=function(){PG=perShift(PG,1);pgRender()};
+$("pgc").onclick=function(){
+  var P=PG||perOf(iso(new Date())),days=perDays(P),rows=[["الاسم","القسم"].concat(days,["حضور","سهر","بيات"])];
+  D.p.slice().sort(byOrd).forEach(function(p){var t={h:0,s:0,b:0};
+    var c=days.map(function(k){var x=(D.r[k]||{})[p.id]||{},a=[];if(x.h){a.push("ح");t.h++}if(x.s){a.push("س"+(x.st?" "+x.st:""));t.s++}if(x.b){a.push("ب"+(x.bt?" "+x.bt:""));t.b++}return a.join(" ")});
+    rows.push([p.n,p.r==="s"?"مساح":"مساعد"].concat(c,[t.h,t.s,t.b]))});
+  dlf("masaha-period-"+P.a+".csv","\ufeff"+rows.map(function(r){return r.map(function(c){return'"'+String(c).replace(/"/g,'""')+'"'}).join(",")}).join("\n"),"text/csv")
+};
 if("serviceWorker"in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){});
 boot();
 </script>
