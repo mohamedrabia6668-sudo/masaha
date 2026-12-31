@@ -725,6 +725,12 @@ input:focus-visible {
 .turn span,.turn small{display:block;color:var(--mut);font-size:13px}
 .turn b{display:block;font-size:18px;margin:6px 0}
 summary{cursor:pointer;font-weight:700;padding:8px 0}
+#xo{position:fixed;inset:0;z-index:50;overflow:auto;background:var(--bg);padding:14px}
+#xo[hidden],#xa[hidden]{display:none}
+.xr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+.xr i{font-style:normal;display:block}
+.xr i.s{color:var(--s)}
+.xr i.b{color:var(--b)}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 </head>
@@ -732,7 +738,7 @@ summary{cursor:pointer;font-weight:700;padding:8px 0}
 <header>
   <div class="top">
     <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f2a900"/><g stroke="#12263f" stroke-width="3.5" stroke-linecap="round" fill="none"><circle cx="32" cy="22" r="10"/><path d="M32 8v6M32 30v4M18 22h6M40 22h6"/><path d="M32 36 20 56M32 36v20M32 36 44 56"/></g><circle cx="32" cy="22" r="3.2" fill="#12263f"/></svg>
-    <div class="brand">مساحة<small id="ss2">حضور وسهر وبيات الفريق</small></div>
+    <div class="brand">مساحة<small id="ss2">حضور وسهر وبيات الفريق · نسخة 3</small></div>
     <button class="ib" id="bk" aria-label="النسخ الاحتياطي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 19h14"/></svg></button>
   </div>
   <div class="dc">
@@ -793,7 +799,50 @@ function load() {
   }
   return { p: [], r: {} };
 }
+var SH = {};
+function sig(o) {
+  return JSON.stringify(Object.keys(o).filter(function(k) { return k !== "m"; }).sort().map(function(k) { return [k, o[k]]; }));
+}
+function each(fn) {
+  Object.keys(D.r).forEach(function(k) {
+    Object.keys(D.r[k]).forEach(function(id) { fn(D.r[k][id], k, id); });
+  });
+}
+each(function(o, k, id) { SH[k + "|" + id] = sig(o); });
+// كل تعديل بياخد وقت، عشان الأحدث هو اللي يكسب
+function stamp() {
+  var now = Date.now(), seen = {};
+  each(function(o, k, id) {
+    var key = k + "|" + id, g = sig(o);
+    seen[key] = 1;
+    if (SH[key] !== g) { o.m = now; SH[key] = g; }
+  });
+  Object.keys(SH).forEach(function(key) {
+    if (seen[key] || SH[key] === "[]") return;
+    var a = key.split("|");
+    (D.r[a[0]] = D.r[a[0]] || {})[a[1]] = { m: now };
+    SH[key] = "[]";
+  });
+}
+// دمج يوم بيوم. بيرجع true لو على الجهاز حاجة أحدث من السيرفر
+function mergeRec(id, rr) {
+  Object.keys(rr).forEach(function(k) {
+    var l = D.r[k] && D.r[k][id];
+    if (!l || (rr[k].m || 0) >= (l.m || 0)) {
+      (D.r[k] = D.r[k] || {})[id] = rr[k];
+      SH[k + "|" + id] = sig(rr[k]);
+    }
+  });
+  return Object.keys(D.r).some(function(k) {
+    var l = D.r[k][id];
+    return l && (l.m || 0) > ((rr[k] || {}).m || 0);
+  });
+}
+function isAdm() {
+  return !!SS && (SS.u === "admin" || !!SS.adm);
+}
 function save() {
+  stamp();
   try {
     localStorage.setItem(K, JSON.stringify(D));
   } catch (e) {
@@ -1297,7 +1346,7 @@ function tok() {
   });
 }
 function touch(id) {
-  if (!SS || SS.u !== "admin") return;
+  if (!SS || !isAdm()) return;
   if (Q.d.indexOf(id) < 0) Q.d.push(id);
   QV[id] = (QV[id] || 0) + 1;
   sq();
@@ -1316,7 +1365,7 @@ function pend() {
   return Q.d.length || Q.x.length;
 }
 function sync() {
-  if (!SS || SS.u !== "admin" || busy || !navigator.onLine) return Promise.resolve();
+  if (!SS || !isAdm() || busy || !navigator.onLine) return Promise.resolve();
   qsync();
   if (!pend()) {
     msg("حضور وسهر وبيات الفريق");
@@ -1336,7 +1385,14 @@ function sync() {
         sq();
         return Promise.resolve();
       }
-      return api(FS + "/" + id, enc(p), t, "PATCH").then(function() {
+      return api(FS + "/" + id, null, t).catch(function(e) {
+        if (/not found|404/i.test(e.message)) return null;
+        throw e;
+      }).then(function(doc) {
+        var f = doc && doc.fields;
+        if (f && f.d) { stamp(); mergeRec(id, jp(f.d.stringValue) || {}); save(); }
+        return api(FS + "/" + id + (doc ? "?currentDocument.updateTime=" + encodeURIComponent(doc.updateTime) : ""), enc(p), t, "PATCH");
+      }).then(function() {
         if ((QV[id] || 0) === v) {
           Q.d = Q.d.filter(function(x) {
             return x !== id;
@@ -1369,7 +1425,7 @@ function sync() {
   });
 }
 function autoSync() {
-  if (!SS || SS.u !== "admin" || !navigator.onLine) return;
+  if (!SS || !isAdm() || !navigator.onLine) return;
   if (busy) return;
   (pend() ? sync() : Promise.resolve()).then(function() {
     if (!pend() && !busy) return pull().then(pullU).then(function() {
@@ -1384,7 +1440,7 @@ document.addEventListener("visibilitychange", function() {
     if (pend()) sync();
     return;
   }
-  if (SS && SS.u === "admin") autoSync();
+  if (SS && isAdm()) autoSync();
   else if (SS) wmode();
 });
 window.addEventListener("pagehide", function() {
@@ -1392,10 +1448,10 @@ window.addEventListener("pagehide", function() {
 });
 setInterval(function() {
   if (document.hidden || !SS) return;
-  if (SS.u === "admin") autoSync();
+  if (isAdm()) autoSync();
 }, 9e4);
 setInterval(function() {
-  if (!document.hidden && SS && SS.u !== "admin") wmode();
+  if (!document.hidden && SS && !isAdm()) wmode();
 }, 3e4);
 window.addEventListener("online", function() {
   if (pend()) sync();
@@ -1412,21 +1468,17 @@ function pull() {
     docs.forEach(function(doc) {
       var id = doc.name.split("/").pop(), f = doc.fields || {};
       seen[id] = 1;
-      if (dirty(id) || !f.n) return;
+      if (!f.n) return;
+      stamp();
+      var newer = mergeRec(id, jp(f.d ? f.d.stringValue : "{}") || {});
+      if (dirty(id)) return;
       var p = { id, n: f.n.stringValue, r: f.r.stringValue, o: f.o ? f.o.stringValue : "", u: f.u ? f.u.stringValue : "", v: f.v ? +f.v.integerValue : 0, ls: f.ls ? f.ls.stringValue : "", lb: f.lb ? f.lb.stringValue : "", ix: f.ix ? +f.ix.integerValue : null, xs: f.xs ? f.xs.stringValue : "", xb: f.xb ? f.xb.stringValue : "", pr: f.pr ? f.pr.stringValue : "", ph: f.ph ? f.ph.stringValue : "" };
       var i = D.p.map(function(x) {
         return x.id;
       }).indexOf(id);
       if (i < 0) D.p.push(p);
       else D.p[i] = p;
-      Object.keys(D.r).forEach(function(k) {
-        delete D.r[k][id];
-      });
-      var rr = jp(f.d ? f.d.stringValue : "{}") || {};
-      Object.keys(rr).forEach(function(k) {
-        D.r[k] = D.r[k] || {};
-        D.r[k][id] = rr[k];
-      });
+      if (newer) touch(id);
     });
     if (docs.length && !j.nextPageToken) D.p = D.p.filter(function(p) {
       return seen[p.id] || dirty(p.id);
@@ -1507,7 +1559,7 @@ function wr(C) {
     h = '<div class="nx2 on">عليك ' + (x.s ? "سهرة" : "") + (x.s && x.b ? " و" : "") + (x.b ? "بيات" : "") + " يوم " + fd(nx) + (x.s && x.st ? "<br>السهر لحد الساعة " + tm(x.st) : "") + (x.b && x.bt ? "<br>البيات لحد الساعة " + tm(x.bt) + " تاني يوم" : "") + "</div>";
   }
   h += qToday(C) + wsheet(C) + qList(C);
-  if (C.at) h += '<div class="sub" style="text-align:center">آخر تحديث: ' + new Date(C.at).toLocaleString("ar-EG") + " (نسخة 2)</div>";
+  if (C.at) h += '<div class="sub" style="text-align:center">آخر تحديث: ' + new Date(C.at).toLocaleString("ar-EG") + " (نسخة 3)</div>";
   $("wn").innerHTML = wav(C) + esc(C.n);
   $("wd").textContent = fd(T);
   $("wb").innerHTML = h;
@@ -1533,14 +1585,14 @@ function wmode() {
   });
 }
 function boot() {
+  if ($("xa")) $("xa").hidden = !SS || SS.u !== "admin";
   $("lg").style.display = SS ? "none" : "block";
   if (!SS) return;
-  if (SS.u === "admin") {
+  if (isAdm()) {
     $("wv").style.display = "none";
     render();
-    importBackup().then(function() {
-      fixOrder();
-      migRec();
+    (SS.u === "admin" ? importBackup() : Promise.resolve()).then(function() {
+      if (SS.u === "admin") { fixOrder(); migRec(); }
       
       render();
       autoSync();
@@ -1983,7 +2035,7 @@ function buildQ(role2) {
   return out;
 }
 function qsync() {
-  if (!SS || SS.u !== "admin") return;
+  if (!SS || !isAdm()) return;
   var sig = JSON.stringify([buildQ("s"), buildQ("a"), expDates("s"), expDates("a"), D.p.map(function(x) {
     return [x.id, x.pr, x.n, (x.ph || "").length];
   }), "priv4"]), o = "";
@@ -2551,6 +2603,79 @@ $("mws").onclick = function() {
 if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js").catch(function() {
 });
 boot();
+</script>
+<div id="xo" hidden><div id="xb"></div></div>
+<script>
+var XP = null, ADM = {}, AU = FS.replace(/\/w$/, "/adm");
+function xshow(h) {
+  $("xb").innerHTML = '<button class="bt" data-x="close">إغلاق</button>' + h;
+  $("xo").hidden = false;
+}
+function sheetAll() {
+  var P = XP || (XP = perOf(cur)), h = "";
+  perDays(P).forEach(function(k) {
+    var rows = D.p.map(function(p) {
+      var o = (D.r[k] || {})[p.id] || {}, a = [];
+      if (o.s) a.push('<i class="s">سهر' + (o.st ? " لحد " + tm(o.st) : "") + "</i>");
+      if (o.b) a.push('<i class="b">بيات' + (o.bt ? " لحد " + tm(o.bt) + " تاني يوم" : "") + "</i>");
+      return a.length ? '<div class="xr"><span>' + esc(p.n) + "</span><span>" + a.join(" ") + "</span></div>" : "";
+    }).join("");
+    if (rows) h += '<div class="nx2"><b>' + fd(k) + "</b>" + rows + "</div>";
+  });
+  xshow('<h3>السهر والبيات<br>' + dm(P.a) + " إلى " + dm(P.b) + '</h3><div class="xr"><button class="bt" data-x="-1">السابقة</button><button class="bt" data-x="1">التالية</button></div>' + (h || '<div class="empty">مفيش سهر أو بيات في المدة دي</div>'));
+}
+function admList() {
+  xshow("<h3>صلاحيات المشرفين</h3>" + D.p.map(function(p) {
+    return '<div class="xr"><span>' + esc(p.n) + '</span><button class="bt" data-a="' + p.id + '">' + (ADM[p.id] ? "✓ مشرف (إلغاء)" : "إدي صلاحية") + "</button></div>";
+  }).join(""));
+}
+function admOpen() {
+  tok().then(function(t) { return api(AU + "?pageSize=100", null, t); }).then(function(j) {
+    ADM = {};
+    (j.documents || []).forEach(function(d) { ADM[d.name.split("/").pop()] = 1; });
+    admList();
+  }).catch(function(e) { alert("تعذر فتح الصلاحيات. حدّث قواعد Firebase الأول.\n" + e.message); });
+}
+// بيتأكد إن صلاحية المشرف المساعد لسه موجودة أو اتضافت
+function roleCheck() {
+  if (!SS || SS.u === "admin" || !navigator.onLine) return;
+  tok().then(function(t) { return api(AU + "/" + SS.uid, null, t); }).then(function() { return 1; }, function(e) {
+    if (/not found|404/i.test(e.message)) return 0;
+    throw e;
+  }).then(function(on) {
+    if (on === (SS.adm || 0)) return;
+    SS.adm = on;
+    ssv();
+    location.reload();
+  }).catch(function() {});
+}
+$("xo").addEventListener("click", function(e) {
+  var b = e.target.closest("button");
+  if (!b) return;
+  var x = b.getAttribute("data-x"), id = b.getAttribute("data-a");
+  if (x === "close") $("xo").hidden = true;
+  else if (x) {
+    var d = parse(x === "1" ? XP.b : XP.a);
+    d.setDate(d.getDate() + +x);
+    XP = perOf(iso(d));
+    sheetAll();
+  } else if (id) {
+    tok().then(function(t) {
+      return api(AU + "/" + id, ADM[id] ? null : { fields: { on: { booleanValue: true } } }, t, ADM[id] ? "DELETE" : "PATCH");
+    }).then(admOpen).catch(function(e) { alert("لم يتم الحفظ: " + e.message); });
+  }
+});
+(function() {
+  var bar = document.createElement("div");
+  bar.className = "xr";
+  bar.innerHTML = '<button class="bt" id="xs">السهر والبيات</button><button class="bt" id="xa">المشرفين</button>';
+  document.querySelector("main").prepend(bar);
+  $("xs").onclick = function() { XP = null; sheetAll(); };
+  $("xa").onclick = admOpen;
+  $("xa").hidden = !SS || SS.u !== "admin";
+  roleCheck();
+  setInterval(function() { if (!document.hidden) roleCheck(); }, 60000);
+})();
 </script>
 </body>
 </html>
